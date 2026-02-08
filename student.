@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Smart To‑Do App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:#020617;
+  color:#e5e7eb;
+  overflow:hidden;
+}
+
+/* ===== Animated doodle background ===== */
+body::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background-image:url("https://www.transparenttextures.com/patterns/connected.png");
+  opacity:0.15;
+  z-index:-2;
+}
+
+body::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    radial-gradient(circle at 20% 20%, #6366f155, transparent 40%),
+    radial-gradient(circle at 80% 80%, #22c55e44, transparent 45%),
+    radial-gradient(circle at 80% 20%, #ec489944, transparent 40%);
+  animation: glowMove 12s linear infinite;
+  z-index:-1;
+}
+
+@keyframes glowMove{
+  0%{filter:hue-rotate(0deg)}
+  100%{filter:hue-rotate(360deg)}
+}
+
+/* ===== Glass container ===== */
+.container{
+  width:450px;
+  padding:30px;
+  border-radius:26px;
+  background:rgba(15,23,42,.75);
+  backdrop-filter:blur(22px);
+  box-shadow:
+    0 0 40px rgba(99,102,241,.45),
+    inset 0 0 20px rgba(255,255,255,.05);
+  animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-8px)}
+}
+
+h2{
+  text-align:center;
+  margin-bottom:18px;
+  font-size:30px;
+  letter-spacing:1px;
+  background:linear-gradient(90deg,#6366f1,#22c55e,#ec4899);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+
+input,select{
+  padding:12px;
+  border-radius:12px;
+  border:none;
+  outline:none;
+  background:#020617;
+  color:white;
+  box-shadow:inset 0 0 8px rgba(255,255,255,.05);
+}
+
+button{
+  border:none;
+  border-radius:12px;
+  padding:12px 18px;
+  cursor:pointer;
+  color:white;
+  font-weight:600;
+  background:linear-gradient(135deg,#6366f1,#22c55e);
+  transition:.3s;
+}
+
+button:hover{
+  transform:scale(1.08);
+  box-shadow:0 0 20px #6366f1aa;
+}
+
+.top{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+
+.search{
+  width:100%;
+  margin:14px 0;
+}
+
+.progress-box{
+  height:12px;
+  background:#020617;
+  border-radius:20px;
+  overflow:hidden;
+  margin-bottom:16px;
+  box-shadow:inset 0 0 10px rgba(0,0,0,.6);
+}
+
+.progress{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg,#22c55e,#6366f1,#ec4899);
+  animation:pulse 2s infinite alternate;
+}
+
+@keyframes pulse{
+  from{opacity:.7}
+  to{opacity:1}
+}
+
+ul{
+  list-style:none;
+  max-height:300px;
+  overflow-y:auto;
+}
+
+ul::-webkit-scrollbar{width:6px}
+ul::-webkit-scrollbar-thumb{background:#6366f1;border-radius:10px}
+
+li{
+  background:rgba(30,41,59,.95);
+  margin-bottom:12px;
+  padding:14px;
+  border-radius:18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  box-shadow:0 10px 20px rgba(0,0,0,.4);
+  animation: slide .4s ease;
+}
+
+@keyframes slide{
+  from{opacity:0;transform:translateX(-20px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+li.completed{
+  opacity:.45;
+  text-decoration:line-through;
+}
+
+.badge{
+  font-size:11px;
+  padding:4px 8px;
+  border-radius:8px;
+  margin-left:6px;
+}
+
+.study{background:#6366f1}
+.exam{background:#ef4444}
+.personal{background:#22c55e}
+
+.actions button{
+  padding:6px 9px;
+  font-size:12px;
+  margin-left:5px;
+}
+
+.footer{
+  text-align:center;
+  margin-top:15px;
+  font-size:13px;
+  opacity:.7;
+}
+</style>
+</head>
+<body>
+
+<audio id="clickSound" src="https://assets.mixkit.co/sfx/preview/mixkit-click-error-1110.mp3"></audio>
+
+<div class="container">
+<h2>📘 Smart Student To‑Do</h2>
+
+<div class="top">
+<input type="text" id="taskInput" placeholder="Task name">
+<input type="date" id="dueDate">
+<select id="category">
+<option value="study">Study</option>
+<option value="exam">Exam</option>
+<option value="personal">Personal</option>
+</select>
+<select id="priority">
+<option value="low">Low</option>
+<option value="medium">Medium</option>
+<option value="high">High</option>
+</select>
+<button onclick="addTask()">Add</button>
+</div>
+
+<input class="search" type="text" id="search" placeholder="🔍 Search task" onkeyup="searchTask()">
+
+<div class="progress-box"><div class="progress" id="progress"></div></div>
+
+<ul id="taskList"></ul>
+
+<div class="footer">All features enabled • Dark Mode App</div>
+</div>
+
+<script>
+const taskList=document.getElementById("taskList");
+const sound=document.getElementById("clickSound");
+
+window.onload=()=>{
+ taskList.innerHTML=localStorage.getItem("tasks")||"";
+ updateProgress();
+}
+
+function save(){
+ localStorage.setItem("tasks",taskList.innerHTML);
+ updateProgress();
+}
+
+function addTask(){
+ const text=taskInput.value.trim();
+ if(!text)return alert("Enter task");
+
+ const li=document.createElement("li");
+ const cat=category.value;
+ const date=dueDate.value;
+
+ li.innerHTML=`
+ <div>
+ <b>${text}</b>
+ <span class="badge ${cat}">${cat}</span>
+ <div style="font-size:11px;opacity:.7">📅 ${date||"No date"}</div>
+ </div>
+ <div class="actions">
+ <button onclick="complete(this)">✓</button>
+ <button onclick="edit(this)">✎</button>
+ <button onclick="del(this)">✕</button>
+ </div>`;
+
+ taskList.appendChild(li);
+ taskInput.value="";
+ sound.play();
+ save();
+}
+
+function complete(btn){
+ btn.closest("li").classList.toggle("completed");
+ sound.play();
+ save();
+}
+
+function del(btn){
+ btn.closest("li").remove();
+ sound.play();
+ save();
+}
+
+function edit(btn){
+ let li=btn.closest("li");
+ let text=prompt("Edit task",li.querySelector("b").innerText);
+ if(text)li.querySelector("b").innerText=text;
+ save();
+}
+
+function updateProgress(){
+ const total=document.querySelectorAll("li").length;
+ const done=document.querySelectorAll("li.completed").length;
+ const percent= total? (done/total)*100:0;
+ document.getElementById("progress").style.width=percent+"%";
+}
+
+function searchTask(){
+ const value=document.getElementById("search").value.toLowerCase();
+ document.querySelectorAll("li").forEach(li=>{
+  li.style.display=li.innerText.toLowerCase().includes(value)?"flex":"none";
+ });
+}
+</script>
+</body>
+</html>
